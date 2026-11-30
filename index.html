@@ -457,25 +457,35 @@ function autoProcure(){
 
     if(procurementOfficers <= 0) return;
 
-    const reorderThreshold = 20;
+    const procureCostPalmOil = 5;
+    const procureCostFilm = 4;
+    const procureCostCartons = 3;
+
     let purchasedMaterials = false;
 
-    if(palmOil <= reorderThreshold && money >= 50){
-        money -= 50;
-        palmOil += 100;
-        purchasedMaterials = true;
-    }
+    for(let i = 0; i < procurementOfficers; i++){
 
-    if(film <= reorderThreshold && money >= 40){
-        money -= 40;
-        film += 100;
-        purchasedMaterials = true;
-    }
+        // Each officer buys one palm oil unit per second.
+        if(money >= procureCostPalmOil){
+            money -= procureCostPalmOil;
+            palmOil++;
+            purchasedMaterials = true;
+        }
 
-    if(emptyCartons <= reorderThreshold && money >= 30){
-        money -= 30;
-        emptyCartons += 100;
-        purchasedMaterials = true;
+        // Each officer buys one packaging film unit per second.
+        if(money >= procureCostFilm){
+            money -= procureCostFilm;
+            film++;
+            purchasedMaterials = true;
+        }
+
+        // Each officer buys one empty carton unit per second.
+        if(money >= procureCostCartons){
+            money -= procureCostCartons;
+            emptyCartons++;
+            purchasedMaterials = true;
+        }
+
     }
 
     if(purchasedMaterials){
