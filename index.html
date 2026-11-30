@@ -36,7 +36,7 @@
 
     <hr>
 
-    <h2>👷 Workers: <span id="workers">1</span></h2>
+    <h2>👷 Workers: <span id="workers">1</span>/<span id="workerCapacity">3</span></h2>
 
     <h2>🧑‍💼 Salesmen: <span id="salesmen">1</span></h2>
 
@@ -119,6 +119,11 @@ let machines = [
     }
 ];
 
+// Each machine level provides three worker slots.
+function getWorkerCapacity(){
+    return machines.reduce((total, machine) => total + machine.level * 3, 0);
+}
+
 function getProductionRate(){
 
     let total = 0;
@@ -149,6 +154,9 @@ function updateScreen(){
 
     document.getElementById("workers").innerText =
         workers;
+
+    document.getElementById("workerCapacity").innerText =
+        getWorkerCapacity();
 
     document.getElementById("salesmen").innerText =
         salesmen;
@@ -198,6 +206,7 @@ function updateScreen(){
             <h3>🏭 Machine ${index+1}</h3>
 
             <p>Level ${machine.level}</p>
+            <p>Worker capacity: ${machine.level * 3}</p>
 
             <p>
                 Output:
@@ -304,6 +313,15 @@ function sellMachine(index){
         return;
     }
 
+    const remainingWorkerCapacity = machines.reduce((total, machine, machineIndex) => {
+        return total + (machineIndex === index ? 0 : machine.level * 3);
+    }, 0);
+
+    if(workers > remainingWorkerCapacity){
+        alert("Cannot sell this machine: you have more workers than the remaining machines can support");
+        return;
+    }
+
     let value = machines[index].level * 25;
 
     money += value;
@@ -315,6 +333,11 @@ function sellMachine(index){
 }
 
 function hireWorker(){
+
+    if(workers >= getWorkerCapacity()){
+        alert("Worker limit reached. Buy or upgrade a machine to support more workers");
+        return;
+    }
 
     if(money >= 50){
 
