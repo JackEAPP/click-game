@@ -457,6 +457,7 @@ function autoProcure(){
 
     if(procurementOfficers <= 0) return;
 
+    const procurePerOfficer = 3;
     const procureCostPalmOil = 5;
     const procureCostFilm = 4;
     const procureCostCartons = 3;
@@ -465,24 +466,27 @@ function autoProcure(){
 
     for(let i = 0; i < procurementOfficers; i++){
 
-        // Each officer buys one palm oil unit per second.
-        if(money >= procureCostPalmOil){
-            money -= procureCostPalmOil;
-            palmOil++;
+        // One officer buys three units of palm oil per second.
+        const palmOilCost = procurePerOfficer * procureCostPalmOil;
+        if(money >= palmOilCost){
+            money -= palmOilCost;
+            palmOil += procurePerOfficer;
             purchasedMaterials = true;
         }
 
-        // Each officer buys one packaging film unit per second.
-        if(money >= procureCostFilm){
-            money -= procureCostFilm;
-            film++;
+        // One officer buys three units of packaging film per second.
+        const filmCost = procurePerOfficer * procureCostFilm;
+        if(money >= filmCost){
+            money -= filmCost;
+            film += procurePerOfficer;
             purchasedMaterials = true;
         }
 
-        // Each officer buys one empty carton unit per second.
-        if(money >= procureCostCartons){
-            money -= procureCostCartons;
-            emptyCartons++;
+        // One officer buys three empty carton units per second.
+        const cartonsCost = procurePerOfficer * procureCostCartons;
+        if(money >= cartonsCost){
+            money -= cartonsCost;
+            emptyCartons += procurePerOfficer;
             purchasedMaterials = true;
         }
 
