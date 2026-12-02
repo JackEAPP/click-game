@@ -19,72 +19,35 @@
 <div class="card">
 
     <h1>🏭 Factory Sandbox Tycoon</h1>
-
     <h2>💰 Money: RM <span id="money">100</span></h2>
-
     <h2>📦 Warehouse Used: <span id="usedCapacity">300</span>/<span id="capacity">300</span></h2>
     <h2>📦 Finished Cartons: <span id="cartons">0</span></h2>
-
     <h2>🏬 Warehouse Level: <span id="warehouseLevel">1</span></h2>
-
     <hr>
-
     <h2>🛢️ Palm Oil: <span id="palmOil">100</span></h2>
-
     <h2>🎞️ Packaging Film: <span id="film">100</span></h2>
-
     <h2>📦 Empty Cartons: <span id="emptyCartons">100</span></h2>
-
     <hr>
-
     <h2>👷 Workers: <span id="workers">1</span>/<span id="workerCapacity">3</span></h2>
-
     <h2>🧑‍💼 Salesmen: <span id="salesmen">1</span></h2>
-
     <h2>🛒 Procurement Officers: <span id="procurementOfficers">0</span></h2>
-
     <h2>📈 Production/sec: <span id="prodRate">1</span></h2>
-
     <h2>🚚 Sales/sec: <span id="salesRate">5</span></h2>
-
     <h2>💸 Running Cost/sec: RM <span id="runningCost">7</span></h2>
-
     <h2>📊 Profit/sec: RM <span id="profit">0</span></h2>
-
     <h2 id="status">🏭 Factory Running</h2>
-
     <hr>
 
     <button class="green" onclick="hireWorker()">Hire Worker<br>RM50</button>
-
     <button class="green" onclick="hireSalesman()">Hire Salesman<br>RM75</button>
-
     <button class="green" onclick="hireProcurementOfficer()">Hire Procurement Officer<br>RM100</button>
-
     <button class="blue" onclick="buyMachine()">Buy Machine<br>RM100</button>
-
     <button class="orange" onclick="upgradeWarehouse()">Upgrade Warehouse</button>
-
     <hr>
 
-    <button onclick="buyPalmOil()">
-        Buy Palm Oil
-        <br>
-        RM50
-    </button>
-
-    <button onclick="buyFilm()">
-        Buy Film
-        <br>
-        RM40
-    </button>
-
-    <button onclick="buyEmptyCartons()">
-        Buy Cartons
-        <br>
-        RM30
-    </button>
-
+    <button onclick="buyPalmOil()">Buy Palm Oil<br>RM50</button>
+    <button onclick="buyFilm()">Buy Film<br>RM40</button>
+    <button onclick="buyEmptyCartons()">Buy Cartons<br>RM30</button>
     <hr>
 
     <h2>🏭 Machines</h2>
@@ -96,126 +59,59 @@
 <script>
 
 let money = 100;
-
 let cartons = 0;
-
 let workers = 1;
 let salesmen = 1;
 let procurementOfficers = 0;
-
 let workerSalary = 2;
 let salesmanSalary = 5;
 let procurementSalary = 2;
-
 let warehouseLevel = 1;
 // Storage is shared by finished cartons and all raw materials.
 let warehouseCapacity = 300;
-
 let palmOil = 100;
 let film = 100;
 let emptyCartons = 100;
-
-let machines = [
-    {
-        level:1
-    }
-];
+let machines = [{level:1}];
 
 // Each machine level provides three worker slots.
-function getWorkerCapacity(){
-    return machines.reduce((total, machine) => total + machine.level * 3, 0);
-}
+function getWorkerCapacity(){return machines.reduce((total, machine) => total + machine.level * 3, 0);}
 
-function getWarehouseUsage(){
-    return cartons + palmOil + film + emptyCartons;
-}
+function getWarehouseUsage(){return cartons + palmOil + film + emptyCartons;}
 
-function getAvailableWarehouseSpace(){
-    return Math.max(0, warehouseCapacity - getWarehouseUsage());
-}
+function getAvailableWarehouseSpace(){return Math.max(0, warehouseCapacity - getWarehouseUsage());}
 
-function getProductionRate(){
-
-    let total = 0;
-
-    machines.forEach(machine => {
-
-        total += machine.level * workers;
-
-    });
-
-    return total;
-
-}
+function getProductionRate(){let total = 0;machines.forEach(machine => {total += machine.level * workers;});return total;}
 
 function updateScreen(){
 
-    document.getElementById("money").innerText =
-        Math.floor(money);
+    document.getElementById("money").innerText =Math.floor(money);
+    document.getElementById("cartons").innerText =Math.floor(cartons);
+    document.getElementById("usedCapacity").innerText =Math.ceil(getWarehouseUsage());
+    document.getElementById("capacity").innerText =warehouseCapacity;
+    document.getElementById("warehouseLevel").innerText =warehouseLevel;
+    document.getElementById("workers").innerText =workers;
+    document.getElementById("workerCapacity").innerText =getWorkerCapacity();
+    document.getElementById("salesmen").innerText =salesmen;
+    document.getElementById("procurementOfficers").innerText =procurementOfficers;
+    document.getElementById("palmOil").innerText =Math.floor(palmOil);
+    document.getElementById("film").innerText =Math.floor(film);
+    document.getElementById("emptyCartons").innerText =Math.floor(emptyCartons);
+    document.getElementById("prodRate").innerText =getProductionRate();
+    document.getElementById("salesRate").innerText =salesmen * 5;
 
-    document.getElementById("cartons").innerText =
-        Math.floor(cartons);
-
-    document.getElementById("usedCapacity").innerText =
-        Math.ceil(getWarehouseUsage());
-
-    document.getElementById("capacity").innerText =
-        warehouseCapacity;
-
-    document.getElementById("warehouseLevel").innerText =
-        warehouseLevel;
-
-    document.getElementById("workers").innerText =
-        workers;
-
-    document.getElementById("workerCapacity").innerText =
-        getWorkerCapacity();
-
-    document.getElementById("salesmen").innerText =
-        salesmen;
-
-    document.getElementById("procurementOfficers").innerText =
-        procurementOfficers;
-
-    document.getElementById("palmOil").innerText =
-        Math.floor(palmOil);
-
-    document.getElementById("film").innerText =
-        Math.floor(film);
-
-    document.getElementById("emptyCartons").innerText =
-        Math.floor(emptyCartons);
-
-    document.getElementById("prodRate").innerText =
-        getProductionRate();
-
-    document.getElementById("salesRate").innerText =
-        salesmen * 5;
-
-    if(
-        palmOil <= 0 ||
+    if(palmOil <= 0 ||
         film <= 0 ||
-        emptyCartons <= 0
-    ){
+        emptyCartons <= 0){
         document.getElementById("status").innerText =
-        "⚠️ Raw Material Shortage";
-    }
-    else if(getWarehouseUsage() >= warehouseCapacity){
-        document.getElementById("status").innerText = "🚨 Warehouse Full";
-    }
-    else if(money <= 0){
-        document.getElementById("status").innerText = "💸 Cash Flow Crisis";
-    }
-    else{
-        document.getElementById("status").innerText = "🏭 Factory Running";
-    }
+        "⚠️ Raw Material Shortage";}
+    else if(getWarehouseUsage() >= warehouseCapacity){document.getElementById("status").innerText = "🚨 Warehouse Full";}
+    else if(money <= 0){document.getElementById("status").innerText = "💸 Cash Flow Crisis";}
+    else{document.getElementById("status").innerText = "🏭 Factory Running";}
 
     let machineHTML = "";
-
     machines.forEach((machine,index)=>{
-
         let upgradeCost = machine.level * 50;
-
         let sellValue = machine.level * 25;
 
         machineHTML += `
@@ -250,96 +146,47 @@ function updateScreen(){
 
     });
 
-    document.getElementById("factory").innerHTML =
-        machineHTML;
-    document.getElementById("runningCost").innerText =
-    getRunningCost();
+    document.getElementById("factory").innerHTML =machineHTML;
+    document.getElementById("runningCost").innerText =getRunningCost();
 
-        let potentialSalesPerSec =
-            salesmen * 5;
+        let potentialSalesPerSec =salesmen * 5;
 
-        let revenuePerSec =
-            Math.min(cartons, potentialSalesPerSec) * 5;
+        let revenuePerSec =Math.min(cartons, potentialSalesPerSec) * 5;
 
-        let profit =
-            revenuePerSec - getRunningCost();
+        let profit =revenuePerSec - getRunningCost();
 
-    document.getElementById("profit").innerText =
-        profit;
+    document.getElementById("profit").innerText =profit;
 
 }
 
-function getRunningCost() {
-    return workers * workerSalary +
-           salesmen * salesmanSalary +
-           procurementOfficers * procurementSalary;
-}
+function getRunningCost() {return workers * workerSalary +salesmen * salesmanSalary +procurementOfficers * procurementSalary;}
 
 function payExpenses() {
     money -= getRunningCost();
 
-    if (money < 0) {
-        money = 0;
-        document.getElementById("status").innerText =
-            "💸 Cash Flow Crisis";
-    }
-
+    if (money < 0) {money = 0;document.getElementById("status").innerText ="💸 Cash Flow Crisis";}
     updateScreen();
 }
 
 function buyMachine(){
 
-    if(money >= 100){
-
-        money -= 100;
-
-        machines.push({
-            level:1
-        });
-
+    if(money >= 100){money -= 100;machines.push({level:1});
         updateScreen();
-
-    }else{
-        alert("Not enough money");
-    }
-
+    }else{alert("Not enough money");}
 }
 
 function upgradeMachine(index){
-
     let cost = machines[index].level * 50;
-
-    if(money >= cost){
-
-        money -= cost;
-
-        machines[index].level++;
-
-        updateScreen();
-
-    }else{
-        alert("Not enough money");
-    }
-
-}
+    if(money >= cost){money -= cost;machines[index].level++;updateScreen();}else{alert("Not enough money");}}
 
 function sellMachine(index){
-
-    if(machines.length <= 1){
-
-        alert("Cannot sell last machine");
-
-        return;
-    }
+    if(machines.length <= 1){alert("Cannot sell last machine");return;}
 
     const remainingWorkerCapacity = machines.reduce((total, machine, machineIndex) => {
         return total + (machineIndex === index ? 0 : machine.level * 3);
     }, 0);
 
-    if(workers > remainingWorkerCapacity){
-        alert("Cannot sell this machine: you have more workers than the remaining machines can support");
-        return;
-    }
+    if(workers > remainingWorkerCapacity){alert("Cannot sell this machine: you have more workers than the remaining machines can support");   return;}
 
     let value = machines[index].level * 25;
 
