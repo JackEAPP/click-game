@@ -456,34 +456,28 @@ function autoProcure(){
 
     if(procurementOfficers <= 0) return;
 
-    const procurePerOfficer = 3;
+    const procurePerOfficer = 100;
     const procureCostPalmOil = 5;
     const procureCostFilm = 4;
     const procureCostCartons = 3;
 
     for(let i = 0; i < procurementOfficers; i++){
 
-        // Procure each material only when both the funds and shared warehouse space are available.
-        const palmOilAmount = Math.min(procurePerOfficer, getAvailableWarehouseSpace());
-        const palmOilCost = palmOilAmount * procureCostPalmOil;
-        if(palmOilAmount > 0 && money >= palmOilCost){
-            money -= palmOilCost;
-            palmOil += palmOilAmount;
-        }
+        // Procure all three materials in a 100-unit batch per officer.
+        const requiredSpace = procurePerOfficer * 3;
+        if(getAvailableWarehouseSpace() < requiredSpace) break;
 
-        const filmAmount = Math.min(procurePerOfficer, getAvailableWarehouseSpace());
-        const filmCost = filmAmount * procureCostFilm;
-        if(filmAmount > 0 && money >= filmCost){
-            money -= filmCost;
-            film += filmAmount;
-        }
+        const palmOilCost = procurePerOfficer * procureCostPalmOil;
+        const filmCost = procurePerOfficer * procureCostFilm;
+        const cartonsCost = procurePerOfficer * procureCostCartons;
+        const totalCost = palmOilCost + filmCost + cartonsCost;
 
-        const cartonsAmount = Math.min(procurePerOfficer, getAvailableWarehouseSpace());
-        const cartonsCost = cartonsAmount * procureCostCartons;
-        if(cartonsAmount > 0 && money >= cartonsCost){
-            money -= cartonsCost;
-            emptyCartons += cartonsAmount;
-        }
+        if(money < totalCost) break;
+
+        money -= totalCost;
+        palmOil += procurePerOfficer;
+        film += procurePerOfficer;
+        emptyCartons += procurePerOfficer;
 
     }
 
