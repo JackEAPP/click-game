@@ -85,12 +85,6 @@ function getProductionRate(){let total = 0;machines.forEach(machine => {total +=
 
 function updateScreen(){
 
-    money = Math.max(0, money);
-    cartons = Math.max(0, cartons);
-    palmOil = Math.max(0, palmOil);
-    film = Math.max(0, film);
-    emptyCartons = Math.max(0, emptyCartons);
-
     document.getElementById("money").innerText =Math.floor(money);
     document.getElementById("cartons").innerText =Math.floor(cartons);
     document.getElementById("usedCapacity").innerText =Math.ceil(getWarehouseUsage());
@@ -170,10 +164,7 @@ function getRunningCost() {return workers * workerSalary +salesmen * salesmanSal
 function payExpenses() {
     money -= getRunningCost();
 
-    if (money < 0) {
-        money = 0;
-    }
-
+    if (money < 0) {money = 0;document.getElementById("status").innerText ="💸 Cash Flow Crisis";}
     updateScreen();
 }
 
@@ -347,17 +338,10 @@ function autoProduce(){
 
     let materialLimit = Math.min(palmOil, film, emptyCartons);
 
-    // One carton requires one unit of each raw material.
-    let actualProduction = Math.min(
-        production,
-        materialLimit,
-        getAvailableWarehouseSpace()
-    );
+    // Production consumes three stored raw units and creates one carton, freeing net space.
+    let actualProduction = Math.min(production, materialLimit);
 
-    if(actualProduction <= 0) {
-        updateScreen();
-        return;
-    }
+    if(actualProduction <= 0) return;
 
     cartons += actualProduction;
 
