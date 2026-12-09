@@ -81,7 +81,10 @@ function getWarehouseUsage(){return cartons + palmOil + film + emptyCartons;}
 
 function getAvailableWarehouseSpace(){return Math.max(0, warehouseCapacity - getWarehouseUsage());}
 
-function getProductionRate(){let total = 0;machines.forEach(machine => {total += machine.level * workers;});return total;}
+function getProductionRate(){
+    let totalMachineOutput = machines.reduce((total,machine)=>total + (machine.level * 3),0);
+    return Math.min(workers, totalMachineOutput);
+}
 
 function updateScreen(){
 
