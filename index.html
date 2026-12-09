@@ -31,8 +31,11 @@
     <h2>👷 Workers: <span id="workers">1</span>/<span id="workerCapacity">3</span></h2>
     <h2>🧑‍💼 Salesmen: <span id="salesmen">1</span></h2>
     <h2>🛒 Procurement Officers: <span id="procurementOfficers">0</span></h2>
+    <h2>📦 Loaders: <span id="loaders">0</span></h2>
+    <h2>🏬 Retail Stores: <span id="storeCount">0</span></h2>
     <h2>📈 Production/sec: <span id="prodRate">1</span></h2>
-    <h2>🚚 Sales/sec: <span id="salesRate">5</span></h2>
+    <h2>🚚 Warehouse Sales/sec: <span id="salesRate">5</span></h2>
+    <h2>📦 Loader Transfer/sec: <span id="loaderRate">0</span></h2>
     <h2>💸 Running Cost/sec: RM <span id="runningCost">7</span></h2>
     <h2>📊 Profit/sec: RM <span id="profit">0</span></h2>
     <h2 id="status">🏭 Factory Running</h2>
@@ -41,8 +44,10 @@
     <button class="green" onclick="hireWorker()">Hire Worker<br>RM50</button>
     <button class="green" onclick="hireSalesman()">Hire Salesman<br>RM75</button>
     <button class="green" onclick="hireProcurementOfficer()">Hire Procurement Officer<br>RM100</button>
+    <button class="green" onclick="hireLoader()">Hire Loader<br>RM50</button>
     <button class="blue" onclick="buyMachine()">Buy Machine<br>RM100</button>
     <button class="orange" onclick="upgradeWarehouse()">Upgrade Warehouse</button>
+    <button class="orange" onclick="rentRetailStore()">Rent Retail Store<br>RM300</button>
     <hr>
 
     <button onclick="buyPalmOil()">Buy Palm Oil<br>RM50</button>
@@ -51,8 +56,11 @@
     <hr>
 
     <h2>🏭 Machines</h2>
-
     <div id="factory"></div>
+    <hr>
+    <h2>🏬 Retail Stores</h2>
+    <p>Loaders move cartons from the warehouse into available store space. Each store sells up to 5 cartons/sec for RM5 each.</p>
+    <div id="retailStores"></div>
 
 </div>
 
@@ -63,9 +71,11 @@ let cartons = 0;
 let workers = 1;
 let salesmen = 1;
 let procurementOfficers = 0;
+let loaders = 0;
 let workerSalary = 2;
 let salesmanSalary = 5;
 let procurementSalary = 2;
+let loaderSalary = workerSalary;
 let warehouseLevel = 1;
 // Storage is shared by finished cartons and all raw materials.
 let warehouseCapacity = 300;
@@ -73,6 +83,14 @@ let palmOil = 100;
 let film = 100;
 let emptyCartons = 100;
 let machines = [{level:1}];
+let retailStores = [];
+const retailStoreBaseCapacity = 300;
+const retailStoreUpgradeAmount = 100;
+const retailStoreRentCost = 300;
+const retailStoreUpgradeBaseCost = 600;
+const loaderTransferRate = 5;
+const retailSalesRate = 5;
+const cartonSellPrice = 5;
 
 // Each machine level provides three worker slots.
 function getWorkerCapacity(){return machines.reduce((total, machine) => total + machine.level * 3, 0);}
@@ -83,31 +101,41 @@ function getAvailableWarehouseSpace(){return Math.max(0, warehouseCapacity - get
 
 function getProductionRate(){let total = 0;machines.forEach(machine => {total += machine.level * workers;});return total;}
 
+function getStoreCapacity(store){return retailStoreBaseCapacity + (store.level - 1) * retailStoreUpgradeAmount;}
+
+function getStoreUpgradeCost(store){return store.level * retailStoreUpgradeBaseCost;}
+
+function getRetailStorageUsed(){return retailStores.reduce((total, store) => total + store.stock, 0);}
+
 function updateScreen(){
 
-    document.getElementById("money").innerText =Math.floor(money);
-    document.getElementById("cartons").innerText =Math.floor(cartons);
-    document.getElementById("usedCapacity").innerText =Math.ceil(getWarehouseUsage());
-    document.getElementById("capacity").innerText =warehouseCapacity;
-    document.getElementById("warehouseLevel").innerText =warehouseLevel;
-    document.getElementById("workers").innerText =workers;
-    document.getElementById("workerCapacity").innerText =getWorkerCapacity();
-    document.getElementById("salesmen").innerText =salesmen;
-    document.getElementById("procurementOfficers").innerText =procurementOfficers;
-    document.getElementById("palmOil").innerText =Math.floor(palmOil);
-    document.getElementById("film").innerText =Math.floor(film);
-    document.getElementById("emptyCartons").innerText =Math.floor(emptyCartons);
-    document.getElementById("prodRate").innerText =getProductionRate();
-    document.getElementById("salesRate").innerText =salesmen * 5;
+    document.getElementById("money").innerText = Math.floor(money);
+    document.getElementById("cartons").innerText = Math.floor(cartons);
+    document.getElementById("usedCapacity").innerText = Math.ceil(getWarehouseUsage());
+    document.getElementById("capacity").innerText = warehouseCapacity;
+    document.getElementById("warehouseLevel").innerText = warehouseLevel;
+    document.getElementById("workers").innerText = workers;
+    document.getElementById("workerCapacity").innerText = getWorkerCapacity();
+    document.getElementById("salesmen").innerText = salesmen;
+    document.getElementById("procurementOfficers").innerText = procurementOfficers;
+    document.getElementById("loaders").innerText = loaders;
+    document.getElementById("storeCount").innerText = retailStores.length;
+    document.getElementById("palmOil").innerText = Math.floor(palmOil);
+    document.getElementById("film").innerText = Math.floor(film);
+    document.getElementById("emptyCartons").innerText = Math.floor(emptyCartons);
+    document.getElementById("prodRate").innerText = getProductionRate();
+    document.getElementById("salesRate").innerText = salesmen * 5;
+    document.getElementById("loaderRate").innerText = loaders * loaderTransferRate;
 
-    if(palmOil <= 0 ||
-        film <= 0 ||
-        emptyCartons <= 0){
-        document.getElementById("status").innerText =
-        "⚠️ Raw Material Shortage";}
-    else if(getWarehouseUsage() >= warehouseCapacity){document.getElementById("status").innerText = "🚨 Warehouse Full";}
-    else if(money <= 0){document.getElementById("status").innerText = "💸 Cash Flow Crisis";}
-    else{document.getElementById("status").innerText = "🏭 Factory Running";}
+    if(palmOil <= 0 || film <= 0 || emptyCartons <= 0){
+        document.getElementById("status").innerText = "⚠️ Raw Material Shortage";
+    }else if(getWarehouseUsage() >= warehouseCapacity){
+        document.getElementById("status").innerText = "🚨 Warehouse Full";
+    }else if(money <= 0){
+        document.getElementById("status").innerText = "💸 Cash Flow Crisis";
+    }else{
+        document.getElementById("status").innerText = "🏭 Factory Running";
+    }
 
     let machineHTML = "";
     machines.forEach((machine,index)=>{
@@ -115,258 +143,192 @@ function updateScreen(){
         let sellValue = machine.level * 25;
 
         machineHTML += `
-
         <div class="machine">
-
             <h3>🏭 Machine ${index+1}</h3>
-
             <p>Level ${machine.level}</p>
             <p>Worker capacity: ${machine.level * 3}</p>
-
-            <p>
-                Output:
-                ${machine.level * workers}/sec
-            </p>
-
-            <button onclick="upgradeMachine(${index})">
-                ⬆ Upgrade
-                <br>
-                RM${upgradeCost}
-            </button>
-
-            <button onclick="sellMachine(${index})">
-                💰 Sell
-                <br>
-                RM${sellValue}
-            </button>
-
-        </div>
-
-        `;
-
+            <p>Output: ${machine.level * workers}/sec</p>
+            <button onclick="upgradeMachine(${index})">⬆ Upgrade<br>RM${upgradeCost}</button>
+            <button onclick="sellMachine(${index})">💰 Sell<br>RM${sellValue}</button>
+        </div>`;
     });
+    document.getElementById("factory").innerHTML = machineHTML;
 
-    document.getElementById("factory").innerHTML =machineHTML;
-    document.getElementById("runningCost").innerText =getRunningCost();
+    let storeHTML = "";
+    retailStores.forEach((store,index)=>{
+        storeHTML += `
+        <div class="machine">
+            <h3>🏬 Retail Store ${index+1}</h3>
+            <p>Level ${store.level}</p>
+            <p>Cartons in stock: ${Math.floor(store.stock)}/${getStoreCapacity(store)}</p>
+            <p>Sales: up to ${retailSalesRate}/sec at RM${cartonSellPrice} each</p>
+            <button onclick="upgradeRetailStore(${index})">⬆ Upgrade Storage<br>RM${getStoreUpgradeCost(store)}</button>
+        </div>`;
+    });
+    document.getElementById("retailStores").innerHTML = storeHTML || "<p>No retail stores yet. Rent one to start selling from retail.</p>";
 
-        let potentialSalesPerSec =salesmen * 5;
+    document.getElementById("runningCost").innerText = getRunningCost();
 
-        let revenuePerSec =Math.min(cartons, potentialSalesPerSec) * 5;
-
-        let profit =revenuePerSec - getRunningCost();
-
-    document.getElementById("profit").innerText =profit;
-
+    const directSalesRevenue = Math.min(cartons, salesmen * 5) * cartonSellPrice;
+    const retailSalesRevenue = retailStores.reduce((total, store) => total + Math.min(store.stock, retailSalesRate) * cartonSellPrice, 0);
+    const profit = directSalesRevenue + retailSalesRevenue - getRunningCost();
+    document.getElementById("profit").innerText = Math.floor(profit);
 }
 
-function getRunningCost() {return workers * workerSalary +salesmen * salesmanSalary +procurementOfficers * procurementSalary;}
+function getRunningCost(){return workers * workerSalary + salesmen * salesmanSalary + procurementOfficers * procurementSalary + loaders * loaderSalary;}
 
-function payExpenses() {
+function payExpenses(){
     money -= getRunningCost();
-
-    if (money < 0) {money = 0;document.getElementById("status").innerText ="💸 Cash Flow Crisis";}
+    if(money < 0){money = 0;document.getElementById("status").innerText = "💸 Cash Flow Crisis";}
     updateScreen();
 }
 
 function buyMachine(){
-
-    if(money >= 100){money -= 100;machines.push({level:1});
-        updateScreen();
-    }else{alert("Not enough money");}
+    if(money >= 100){money -= 100;machines.push({level:1});updateScreen();}
+    else{alert("Not enough money");}
 }
 
 function upgradeMachine(index){
     let cost = machines[index].level * 50;
-    if(money >= cost){money -= cost;machines[index].level++;updateScreen();}else{alert("Not enough money");}}
+    if(money >= cost){money -= cost;machines[index].level++;updateScreen();}
+    else{alert("Not enough money");}
+}
 
 function sellMachine(index){
     if(machines.length <= 1){alert("Cannot sell last machine");return;}
-
-    const remainingWorkerCapacity = machines.reduce((total, machine, machineIndex) => {
-        return total + (machineIndex === index ? 0 : machine.level * 3);
-    }, 0);
-
-    if(workers > remainingWorkerCapacity){alert("Cannot sell this machine: you have more workers than the remaining machines can support");   return;}
-
-    let value = machines[index].level * 25;
-
-    money += value;
-
+    const remainingWorkerCapacity = machines.reduce((total, machine, machineIndex) => total + (machineIndex === index ? 0 : machine.level * 3), 0);
+    if(workers > remainingWorkerCapacity){alert("Cannot sell this machine: you have more workers than the remaining machines can support");return;}
+    money += machines[index].level * 25;
     machines.splice(index,1);
-
     updateScreen();
-
 }
 
 function hireWorker(){
-
     if(workers >= getWorkerCapacity()){
         alert("Worker limit reached. Buy or upgrade a machine to support more workers");
         return;
     }
-
-    if(money >= 50){
-
-        money -= 50;
-
-        workers++;
-
-        updateScreen();
-
-    }else{
-        alert("Not enough money");
-    }
-
+    if(money >= 50){money -= 50;workers++;updateScreen();}
+    else{alert("Not enough money");}
 }
 
 function hireSalesman(){
-
-    if(money >= 75){
-
-        money -= 75;
-
-        salesmen++;
-
-        updateScreen();
-
-    }else{
-        alert("Not enough money");
-    }
-
+    if(money >= 75){money -= 75;salesmen++;updateScreen();}
+    else{alert("Not enough money");}
 }
 
 function hireProcurementOfficer(){
+    if(money >= 100){money -= 100;procurementOfficers++;updateScreen();}
+    else{alert("Not enough money");}
+}
 
-    if(money >= 100){
+function hireLoader(){
+    if(money >= 50){money -= 50;loaders++;updateScreen();}
+    else{alert("Not enough money");}
+}
 
-        money -= 100;
+function rentRetailStore(){
+    if(money < retailStoreRentCost){alert("Not enough money to rent a retail store (RM300)");return;}
+    money -= retailStoreRentCost;
+    retailStores.push({level:1, stock:0});
+    updateScreen();
+}
 
-        procurementOfficers++;
-
-        updateScreen();
-
-    }else{
-        alert("Not enough money");
-    }
-
+function upgradeRetailStore(index){
+    const store = retailStores[index];
+    if(!store) return;
+    const cost = getStoreUpgradeCost(store);
+    if(money < cost){alert("Not enough money");return;}
+    money -= cost;
+    store.level++;
+    updateScreen();
 }
 
 function upgradeWarehouse(){
-
     let cost = warehouseLevel * 200;
-
-    if(money >= cost){
-
-        money -= cost;
-
-        warehouseLevel++;
-
-        warehouseCapacity += 100;
-
-        updateScreen();
-
-    }else{
-        alert("Not enough money");
-    }
-
+    if(money >= cost){money -= cost;warehouseLevel++;warehouseCapacity += 100;updateScreen();}
+    else{alert("Not enough money");}
 }
 
 function buyMaterial(amount, cost, materialName, addMaterial){
-    if(money < cost){
-        alert("Not enough money");
-        return;
-    }
-
-    if(getAvailableWarehouseSpace() < amount){
-        alert("Not enough warehouse space");
-        return;
-    }
-
+    if(money < cost){alert("Not enough money");return;}
+    if(getAvailableWarehouseSpace() < amount){alert("Not enough warehouse space");return;}
     money -= cost;
     addMaterial(amount);
     updateScreen();
 }
 
-function buyPalmOil(){
-    buyMaterial(100, 50, "Palm Oil", amount => palmOil += amount);
-}
-
-function buyFilm(){
-    buyMaterial(100, 40, "Packaging Film", amount => film += amount);
-}
-
-function buyEmptyCartons(){
-    buyMaterial(100, 30, "Empty Cartons", amount => emptyCartons += amount);
-}
+function buyPalmOil(){buyMaterial(100, 50, "Palm Oil", amount => palmOil += amount);}
+function buyFilm(){buyMaterial(100, 40, "Packaging Film", amount => film += amount);}
+function buyEmptyCartons(){buyMaterial(100, 30, "Empty Cartons", amount => emptyCartons += amount);}
 
 function autoProcure(){
-
     if(procurementOfficers <= 0) return;
-
     const procurePerOfficer = 100;
     const procureCostPalmOil = 0.5;
     const procureCostFilm = 0.4;
     const procureCostCartons = 0.3;
-
     for(let i = 0; i < procurementOfficers; i++){
-
-        // Procure all three materials in a 100-unit batch per officer.
         const requiredSpace = procurePerOfficer * 3;
         if(getAvailableWarehouseSpace() < requiredSpace) break;
-
-        const palmOilCost = procurePerOfficer * procureCostPalmOil;
-        const filmCost = procurePerOfficer * procureCostFilm;
-        const cartonsCost = procurePerOfficer * procureCostCartons;
-        const totalCost = palmOilCost + filmCost + cartonsCost;
-
+        const totalCost = procurePerOfficer * (procureCostPalmOil + procureCostFilm + procureCostCartons);
         if(money < totalCost) break;
-
         money -= totalCost;
         palmOil += procurePerOfficer;
         film += procurePerOfficer;
         emptyCartons += procurePerOfficer;
-
     }
-
     updateScreen();
-
 }
 
 function autoProduce(){
-
-    let production = getProductionRate();
-
-    let materialLimit = Math.min(palmOil, film, emptyCartons);
-
-    // Production consumes three stored raw units and creates one carton, freeing net space.
-    let actualProduction = Math.min(production, materialLimit);
-
+    const production = getProductionRate();
+    const actualProduction = Math.min(production, palmOil, film, emptyCartons);
     if(actualProduction <= 0) return;
-
     cartons += actualProduction;
-
     palmOil -= actualProduction;
     film -= actualProduction;
     emptyCartons -= actualProduction;
-
     updateScreen();
-
 }
 
 function autoSell(){
-
-    let sold = Math.min(cartons, salesmen * 5);
-
+    const sold = Math.min(cartons, salesmen * 5);
     cartons -= sold;
-
-    money += sold * 5;
-
+    money += sold * cartonSellPrice;
     updateScreen();
+}
 
+function autoLoadRetailStores(){
+    if(loaders <= 0 || retailStores.length === 0 || cartons <= 0) return;
+    let transferRemaining = loaders * loaderTransferRate;
+    for(const store of retailStores){
+        if(transferRemaining <= 0 || cartons <= 0) break;
+        const freeStoreSpace = getStoreCapacity(store) - store.stock;
+        const moved = Math.min(transferRemaining, cartons, Math.max(0, freeStoreSpace));
+        store.stock += moved;
+        cartons -= moved;
+        transferRemaining -= moved;
+    }
+    updateScreen();
+}
+
+function autoSellRetail(){
+    let totalSold = 0;
+    retailStores.forEach(store=>{
+        const sold = Math.min(store.stock, retailSalesRate);
+        store.stock -= sold;
+        totalSold += sold;
+    });
+    if(totalSold <= 0) return;
+    money += totalSold * cartonSellPrice;
+    updateScreen();
 }
 
 setInterval(autoProduce,1000);
 setInterval(autoSell,1000);
+setInterval(autoLoadRetailStores,1000);
+setInterval(autoSellRetail,1000);
 setInterval(autoProcure,1000);
 setInterval(payExpenses,1000);
 
