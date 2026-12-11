@@ -72,6 +72,7 @@ let procurementSalary = 2;
 let warehouseLevel = 1;
 // Storage is shared by finished cartons and all raw materials.
 let warehouseCapacity = 300;
+const materialWarehouseUsagePerUnit = 0.5;
 let palmOil = 100;
 let film = 100;
 let emptyCartons = 100;
@@ -80,7 +81,9 @@ let machines = [{level:1}];
 // Each machine level provides three worker slots.
 function getWorkerCapacity(){return machines.reduce((total, machine) => total + machine.level * 3, 0);}
 
-function getWarehouseUsage(){return cartons + palmOil + film + emptyCartons;}
+function getMaterialWarehouseUsage(amount){return amount * materialWarehouseUsagePerUnit;}
+
+function getWarehouseUsage(){return cartons + getMaterialWarehouseUsage(palmOil + film + emptyCartons);}
 
 function getAvailableWarehouseSpace(){return Math.max(0, warehouseCapacity - getWarehouseUsage());}
 
@@ -288,7 +291,7 @@ function buyMaterial(amount, cost, materialName, addMaterial){
         return;
     }
 
-    if(getAvailableWarehouseSpace() < amount){
+    if(getAvailableWarehouseSpace() < getMaterialWarehouseUsage(amount)){
         alert("Not enough warehouse space");
         return;
     }
@@ -322,7 +325,7 @@ function autoProcure(){
     for(let i = 0; i < procurementOfficers; i++){
 
         // Procure all three materials in a 100-unit batch per officer.
-        const requiredSpace = procurePerOfficer * 3;
+        const requiredSpace = getMaterialWarehouseUsage(procurePerOfficer * 3);
         if(getAvailableWarehouseSpace() < requiredSpace) break;
 
         const palmOilCost = procurePerOfficer * procureCostPalmOil;
