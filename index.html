@@ -6,7 +6,9 @@
     <style>
         body{font-family:Arial;text-align:center;background:#f5f5f5;margin:20px;}
         .card{background:white;padding:20px;border-radius:10px;box-shadow:0 0 10px lightgray;max-width:1200px;margin:auto;}
-        button{padding:10px;margin:5px;border:none;border-radius:5px;cursor:pointer;}
+        button{padding:10px;margin:5px;border:none;border-radius:5px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+        button:active{transform:translateY(1px);filter:brightness(0.95);}
+        button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px;}
         .machine{border:1px solid #ccc;background:white;border-radius:8px;padding:10px;margin:10px;width:220px;display:inline-block;vertical-align:top;}
         .green{background:green;color:white;}
         .blue{background:royalblue;color:white;}
@@ -19,6 +21,7 @@
 <div class="card">
 
     <h1>🏭 Factory Sandbox Tycoon</h1>
+    <h2>⏱️ Game Time: <span id="gameTime">Day 1, 00:00</span></h2>
     <h2>💰 Money: RM <span id="money">100</span></h2>
     <h2>📦 Warehouse Used: <span id="usedCapacity">300</span>/<span id="capacity">300</span></h2>
     <h2>📦 Finished Cartons: <span id="cartons">0</span></h2>
@@ -31,10 +34,10 @@
     <h2>👷 Workers: <span id="workers">1</span>/<span id="workerCapacity">3</span></h2>
     <h2>🧑‍💼 Salesmen: <span id="salesmen">1</span></h2>
     <h2>🛒 Procurement Officers: <span id="procurementOfficers">0</span></h2>
-    <h2>📈 Production/sec: <span id="prodRate">1</span></h2>
-    <h2>🚚 Sales/sec: <span id="salesRate">5</span></h2>
-    <h2>💸 Running Cost/sec: RM <span id="runningCost">7</span></h2>
-    <h2>📊 Profit/sec: RM <span id="profit">0</span></h2>
+    <h2>📈 Production/game hour: <span id="prodRate">1</span></h2>
+    <h2>🚚 Sales/game hour: <span id="salesRate">5</span></h2>
+    <h2>💸 Running Cost/game hour: RM <span id="runningCost">7</span></h2>
+    <h2>📊 Profit/game hour: RM <span id="profit">0</span></h2>
     <h2 id="status">🏭 Factory Running</h2>
     <hr>
 
@@ -88,6 +91,10 @@ function getProductionRate(){
 
 function updateScreen(){
 
+    const gameDay = Math.floor(gameHours / 24) + 1;
+    const hourOfDay = gameHours % 24;
+    document.getElementById("gameTime").innerText =
+        `Day ${gameDay}, ${String(hourOfDay).padStart(2, "0")}:00`;
     document.getElementById("money").innerText =Math.floor(money);
     document.getElementById("cartons").innerText =Math.floor(cartons);
     document.getElementById("usedCapacity").innerText =Math.ceil(getWarehouseUsage());
@@ -128,7 +135,7 @@ function updateScreen(){
 
             <p>
                 Output:
-                ${machine.level * workers}/sec
+                ${machine.level * workers}/game hour
             </p>
 
             <button onclick="upgradeMachine(${index})">
@@ -167,8 +174,9 @@ function getRunningCost() {return workers * workerSalary +salesmen * salesmanSal
 function payExpenses() {
     money -= getRunningCost();
 
-    if (money < 0) {money = 0;document.getElementById("status").innerText ="💸 Cash Flow Crisis";}
-    updateScreen();
+    if (money < 0) {
+        money = 0;
+    }
 }
 
 function buyMachine(){
@@ -331,8 +339,6 @@ function autoProcure(){
 
     }
 
-    updateScreen();
-
 }
 
 function autoProduce(){
@@ -351,9 +357,6 @@ function autoProduce(){
     palmOil -= actualProduction;
     film -= actualProduction;
     emptyCartons -= actualProduction;
-
-    updateScreen();
-
 }
 
 function autoSell(){
@@ -363,16 +366,38 @@ function autoSell(){
     cartons -= sold;
 
     money += sold * 5;
-
-    updateScreen();
-
 }
 
-setInterval(autoProduce,1000);
-setInterval(autoSell,1000);
-setInterval(autoProcure,1000);
-setInterval(payExpenses,1000);
+let lastGameTick = performance.now();
+let accumulatedTime = 0;
+let gameHours = 0;
+const gameTickSeconds = 1;
+const maxCatchUpTicks = 5;
 
+function gameLoop(currentTime) {
+    const elapsedSeconds = Math.min((currentTime - lastGameTick) / 1000, gameTickSeconds * maxCatchUpTicks);
+    lastGameTick = currentTime;
+    accumulatedTime += elapsedSeconds;
+
+    let ticks = 0;
+    while (accumulatedTime >= gameTickSeconds && ticks < maxCatchUpTicks) {
+        autoProduce();
+        autoSell();
+        autoProcure();
+        payExpenses();
+        gameHours++;
+        accumulatedTime -= gameTickSeconds;
+        ticks++;
+    }
+
+    if (ticks > 0) {
+        updateScreen();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
 updateScreen();
 
 </script>
