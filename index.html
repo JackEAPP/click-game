@@ -22,7 +22,12 @@
 
     <h1>🏭 Factory Sandbox Tycoon</h1>
     <h2>⏱️ Game Time: <span id="gameTime">Day 1, 00:00</span></h2>
-    <h2>💰 Money: RM <span id="money">100</span></h2>
+    <h2>💰 Money: RM <span id="money">1000100</span></h2>
+    <h2>📉 Loan Outstanding: RM <span id="loanPrincipal">1000000.00</span></h2>
+    <h2>📈 Daily Loan Interest: RM <span id="dailyLoanInterest">300.00</span> (0.03%)</h2>
+    <label for="loanPaymentAmount">Loan payment (minimum RM <span id="loanPaymentMinimum">500.00</span>): RM</label>
+    <input id="loanPaymentAmount" type="number" min="500" step="0.01" value="500" aria-label="Loan payment amount in RM">
+    <button id="payLoanButton" onclick="payLoan()">Pay Loan</button>
     <h2>📦 Warehouse Used: <span id="usedCapacity">300</span>/<span id="capacity">300</span></h2>
     <h2>📦 Finished Cartons: <span id="cartons">0</span></h2>
     <h2>🏬 Warehouse Level: <span id="warehouseLevel">1</span></h2>
@@ -61,7 +66,10 @@
 
 <script>
 
-let money = 100;
+let money = 1000100;
+const minimumLoanPayment = 500;
+const dailyLoanInterestRate = 0.0003;
+let loanPrincipal = 1000000;
 let cartons = 0;
 let workers = 1;
 let salesmen = 1;
@@ -115,6 +123,12 @@ function updateScreen(){
     document.getElementById("gameTime").innerText =
         `Day ${gameDay}, ${String(hourOfDay).padStart(2, "0")}:00`;
     document.getElementById("money").innerText =Math.floor(money);
+    document.getElementById("loanPrincipal").innerText =loanPrincipal.toFixed(2);
+    document.getElementById("dailyLoanInterest").innerText =(loanPrincipal * dailyLoanInterestRate).toFixed(2);
+    document.getElementById("loanPaymentMinimum").innerText =Math.min(minimumLoanPayment, loanPrincipal).toFixed(2);
+    document.getElementById("loanPaymentAmount").min =Math.min(minimumLoanPayment, loanPrincipal).toFixed(2);
+    document.getElementById("loanPaymentAmount").max =loanPrincipal.toFixed(2);
+    document.getElementById("payLoanButton").disabled =loanPrincipal <= 0;
     document.getElementById("cartons").innerText =Math.floor(cartons);
     document.getElementById("usedCapacity").innerText =Math.ceil(getWarehouseUsage());
     document.getElementById("capacity").innerText =warehouseCapacity;
@@ -184,7 +198,7 @@ function updateScreen(){
 
         let revenuePerHour =Math.min(cartons, potentialSalesPerSec) * 5;
 
-        let profit =revenuePerHour * 24 - getRunningCost();
+        let profit =revenuePerHour * 24 - getRunningCost() - loanPrincipal * dailyLoanInterestRate;
 
     document.getElementById("profit").innerText =profit;
 
@@ -196,8 +210,36 @@ function payExpenses() {
     money -= getRunningCost();
 
     if (money < 0) {
+        loanPrincipal -= money;
         money = 0;
     }
+
+    loanPrincipal *= 1 + dailyLoanInterestRate;
+}
+
+function payLoan(){
+    const paymentInput = document.getElementById("loanPaymentAmount");
+    const payment = Number(paymentInput.value);
+    const minimumPayment = Math.min(minimumLoanPayment, loanPrincipal);
+
+    if(!Number.isFinite(payment) || payment < minimumPayment){
+        alert(`Loan payments must be at least RM${minimumPayment.toFixed(2)}`);
+        return;
+    }
+
+    if(payment > loanPrincipal){
+        alert("Payment cannot exceed the outstanding loan");
+        return;
+    }
+
+    if(payment > money){
+        alert("Not enough money");
+        return;
+    }
+
+    money -= payment;
+    loanPrincipal -= payment;
+    updateScreen();
 }
 
 function buyMachine(){
