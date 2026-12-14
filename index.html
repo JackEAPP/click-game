@@ -73,6 +73,8 @@ let warehouseLevel = 1;
 // Storage is shared by finished cartons and all raw materials.
 let warehouseCapacity = 300;
 const materialWarehouseUsagePerUnit = 0.5;
+const machineWarehouseBaseUsage = 50;
+const machineWarehouseUpgradeUsage = 25;
 let palmOil = 100;
 let film = 100;
 let emptyCartons = 100;
@@ -90,7 +92,14 @@ function getWorkerCapacity(){return machines.reduce((total, machine) => total + 
 
 function getMaterialWarehouseUsage(amount){return amount * materialWarehouseUsagePerUnit;}
 
-function getWarehouseUsage(){return cartons + getMaterialWarehouseUsage(palmOil + film + emptyCartons);}
+function getMachineWarehouseUsage(){
+    return machines.reduce((total, machine) =>
+        total + machineWarehouseBaseUsage + (machine.level - 1) * machineWarehouseUpgradeUsage, 0);
+}
+
+function getWarehouseUsage(){
+    return cartons + getMaterialWarehouseUsage(palmOil + film + emptyCartons) + getMachineWarehouseUsage();
+}
 
 function getAvailableWarehouseSpace(){return Math.max(0, warehouseCapacity - getWarehouseUsage());}
 
@@ -143,6 +152,7 @@ function updateScreen(){
 
             <p>Level ${machine.level}</p>
             <p>Worker capacity: ${machine.level * 3}</p>
+            <p>Warehouse space: ${machineWarehouseBaseUsage + (machine.level - 1) * machineWarehouseUpgradeUsage}</p>
 
             <p>
                 Output:
@@ -192,14 +202,23 @@ function payExpenses() {
 
 function buyMachine(){
 
-    if(money >= 100){money -= 100;machines.push({level:1});
-        updateScreen();
-    }else{alert("Not enough money");}
+    if(money < 100){alert("Not enough money");return;}
+    if(getAvailableWarehouseSpace() < machineWarehouseBaseUsage){alert("Not enough warehouse space");return;}
+
+    money -= 100;
+    machines.push({level:1});
+    updateScreen();
 }
 
 function upgradeMachine(index){
     let cost = machines[index].level * 50;
-    if(money >= cost){money -= cost;machines[index].level++;updateScreen();}else{alert("Not enough money");}}
+    if(money < cost){alert("Not enough money");return;}
+    if(getAvailableWarehouseSpace() < machineWarehouseUpgradeUsage){alert("Not enough warehouse space");return;}
+
+    money -= cost;
+    machines[index].level++;
+    updateScreen();
+}
 
 function sellMachine(index){
     if(machines.length <= 1){alert("Cannot sell last machine");return;}
