@@ -39,6 +39,8 @@
     <h2>👷 Workers: <span id="workers">1</span>/<span id="workerCapacity">3</span></h2>
     <h2>🧑‍💼 Salesmen: <span id="salesmen">1</span></h2>
     <h2>🛒 Procurement Officers: <span id="procurementOfficers">0</span></h2>
+    <label for="procurementStockLimit">Procurement stock limit per material: <output id="procurementStockLimitValue">500</output> units</label><br>
+    <input id="procurementStockLimit" type="range" min="0" max="1000" step="100" value="500" oninput="setProcurementStockLimit(this.value)" aria-label="Maximum stock target for each material">
     <h2>📈 Production/game hour: <span id="prodRate">1</span></h2>
     <h2>🚚 Sales/game hour: <span id="salesRate">5</span></h2>
     <h2>💸 Running Cost/game day: RM <span id="runningCost">7</span></h2>
@@ -74,6 +76,7 @@ let cartons = 0;
 let workers = 1;
 let salesmen = 1;
 let procurementOfficers = 0;
+let procurementStockLimit = 500;
 let workerSalary = 2;
 let salesmanSalary = 5;
 let procurementSalary = 2;
@@ -137,6 +140,8 @@ function updateScreen(){
     document.getElementById("workerCapacity").innerText =getWorkerCapacity();
     document.getElementById("salesmen").innerText =salesmen;
     document.getElementById("procurementOfficers").innerText =procurementOfficers;
+    document.getElementById("procurementStockLimit").value =procurementStockLimit;
+    document.getElementById("procurementStockLimitValue").innerText =procurementStockLimit;
     document.getElementById("palmOil").innerText =Math.floor(palmOil);
     document.getElementById("film").innerText =Math.floor(film);
     document.getElementById("emptyCartons").innerText =Math.floor(emptyCartons);
@@ -382,6 +387,11 @@ function buyEmptyCartons(){
     buyMaterial(100, 30, "Empty Cartons", amount => emptyCartons += amount);
 }
 
+function setProcurementStockLimit(value){
+    procurementStockLimit = Number(value);
+    document.getElementById("procurementStockLimitValue").innerText =procurementStockLimit;
+}
+
 function autoProcure(){
 
     if(procurementOfficers <= 0) return;
@@ -392,22 +402,26 @@ function autoProcure(){
     const procureCostCartons = 0.3;
 
     for(let i = 0; i < procurementOfficers; i++){
+        const palmOilAmount = Math.min(procurePerOfficer, Math.max(0, Math.floor(procurementStockLimit - palmOil)));
+        const filmAmount = Math.min(procurePerOfficer, Math.max(0, Math.floor(procurementStockLimit - film)));
+        const cartonsAmount = Math.min(procurePerOfficer, Math.max(0, Math.floor(procurementStockLimit - emptyCartons)));
+        const totalAmount = palmOilAmount + filmAmount + cartonsAmount;
+        if(totalAmount <= 0) break;
 
-        // Procure all three materials in a 100-unit batch per officer.
-        const requiredSpace = getMaterialWarehouseUsage(procurePerOfficer * 3);
+        const requiredSpace = getMaterialWarehouseUsage(totalAmount);
         if(getAvailableWarehouseSpace() < requiredSpace) break;
 
-        const palmOilCost = procurePerOfficer * procureCostPalmOil;
-        const filmCost = procurePerOfficer * procureCostFilm;
-        const cartonsCost = procurePerOfficer * procureCostCartons;
+        const palmOilCost = palmOilAmount * procureCostPalmOil;
+        const filmCost = filmAmount * procureCostFilm;
+        const cartonsCost = cartonsAmount * procureCostCartons;
         const totalCost = palmOilCost + filmCost + cartonsCost;
 
         if(money < totalCost) break;
 
         money -= totalCost;
-        palmOil += procurePerOfficer;
-        film += procurePerOfficer;
-        emptyCartons += procurePerOfficer;
+        palmOil += palmOilAmount;
+        film += filmAmount;
+        emptyCartons += cartonsAmount;
 
     }
 
