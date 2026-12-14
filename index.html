@@ -77,6 +77,13 @@ let palmOil = 100;
 let film = 100;
 let emptyCartons = 100;
 let machines = [{level:1}];
+const workStartHour = 9;
+const workEndHour = 17;
+
+function isProductionWorkingHour(){
+    const hourOfDay = gameHours % 24;
+    return hourOfDay >= workStartHour && hourOfDay < workEndHour;
+}
 
 // Each machine level provides three worker slots.
 function getWorkerCapacity(){return machines.reduce((total, machine) => total + machine.level * 3, 0);}
@@ -120,6 +127,7 @@ function updateScreen(){
         "⚠️ Raw Material Shortage";}
     else if(getWarehouseUsage() >= warehouseCapacity){document.getElementById("status").innerText = "🚨 Warehouse Full";}
     else if(money <= 0){document.getElementById("status").innerText = "💸 Cash Flow Crisis";}
+    else if(!isProductionWorkingHour()){document.getElementById("status").innerText = "🌙 Factory Closed (Working Hours: 09:00-17:00)";}
     else{document.getElementById("status").innerText = "🏭 Factory Running";}
 
     let machineHTML = "";
@@ -345,6 +353,7 @@ function autoProcure(){
 }
 
 function autoProduce(){
+    if(!isProductionWorkingHour()) return;
 
     let production = getProductionRate();
 
