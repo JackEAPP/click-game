@@ -36,8 +36,8 @@
     <h2>🛒 Procurement Officers: <span id="procurementOfficers">0</span></h2>
     <h2>📈 Production/game hour: <span id="prodRate">1</span></h2>
     <h2>🚚 Sales/game hour: <span id="salesRate">5</span></h2>
-    <h2>💸 Running Cost/game hour: RM <span id="runningCost">7</span></h2>
-    <h2>📊 Profit/game hour: RM <span id="profit">0</span></h2>
+    <h2>💸 Running Cost/game day: RM <span id="runningCost">7</span></h2>
+    <h2>📊 Profit/game day: RM <span id="profit">0</span></h2>
     <h2 id="status">🏭 Factory Running</h2>
     <hr>
 
@@ -164,9 +164,9 @@ function updateScreen(){
 
         let potentialSalesPerSec =salesmen * 5;
 
-        let revenuePerSec =Math.min(cartons, potentialSalesPerSec) * 5;
+        let revenuePerHour =Math.min(cartons, potentialSalesPerSec) * 5;
 
-        let profit =revenuePerSec - getRunningCost();
+        let profit =revenuePerHour * 24 - getRunningCost();
 
     document.getElementById("profit").innerText =profit;
 
@@ -387,8 +387,12 @@ function gameLoop(currentTime) {
         autoProduce();
         autoSell();
         autoProcure();
-        payExpenses();
         gameHours++;
+
+        if (gameHours % 24 === 0) {
+            payExpenses();
+        }
+
         accumulatedTime -= gameTickSeconds;
         ticks++;
     }
