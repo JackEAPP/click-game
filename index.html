@@ -39,8 +39,8 @@
     <h2>👷 Workers: <span id="workers">1</span>/<span id="workerCapacity">3</span></h2>
     <h2>🧑‍💼 Salesmen: <span id="salesmen">1</span></h2>
     <h2>🛒 Procurement Officers: <span id="procurementOfficers">0</span></h2>
-    <label for="procurementStockLimit">Procurement stock limit per material: <output id="procurementStockLimitValue">500</output> units</label><br>
-    <input id="procurementStockLimit" type="range" min="0" max="1000" step="100" value="500" oninput="setProcurementStockLimit(this.value)" aria-label="Maximum stock target for each material">
+    <label for="procurementStockLimit">Procurement stock limit per material: <output id="procurementStockLimitValue">150</output> units (max 50% of warehouse capacity)</label><br>
+    <input id="procurementStockLimit" type="range" min="0" max="150" step="10" value="150" oninput="setProcurementStockLimit(this.value)" aria-label="Maximum stock target for each material">
     <h2>📈 Production/game hour: <span id="prodRate">1</span></h2>
     <h2>🚚 Sales/game hour: <span id="salesRate">5</span></h2>
     <h2>💸 Running Cost/game day: RM <span id="runningCost">7</span></h2>
@@ -76,7 +76,7 @@ let cartons = 0;
 let workers = 1;
 let salesmen = 1;
 let procurementOfficers = 0;
-let procurementStockLimit = 500;
+let procurementStockLimit = 150;
 let workerSalary = 2;
 let salesmanSalary = 5;
 let procurementSalary = 2;
@@ -140,6 +140,8 @@ function updateScreen(){
     document.getElementById("workerCapacity").innerText =getWorkerCapacity();
     document.getElementById("salesmen").innerText =salesmen;
     document.getElementById("procurementOfficers").innerText =procurementOfficers;
+    procurementStockLimit =Math.min(procurementStockLimit, warehouseCapacity * 0.5);
+    document.getElementById("procurementStockLimit").max =warehouseCapacity * 0.5;
     document.getElementById("procurementStockLimit").value =procurementStockLimit;
     document.getElementById("procurementStockLimitValue").innerText =procurementStockLimit;
     document.getElementById("palmOil").innerText =Math.floor(palmOil);
@@ -388,7 +390,8 @@ function buyEmptyCartons(){
 }
 
 function setProcurementStockLimit(value){
-    procurementStockLimit = Number(value);
+    procurementStockLimit = Math.min(Number(value), warehouseCapacity * 0.5);
+    document.getElementById("procurementStockLimit").value =procurementStockLimit;
     document.getElementById("procurementStockLimitValue").innerText =procurementStockLimit;
 }
 
